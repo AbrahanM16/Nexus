@@ -1,4 +1,4 @@
-const VERSION = 'jwcore-v56';
+const VERSION = 'jwcore-v58';
 const BASE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
