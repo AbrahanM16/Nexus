@@ -1,4 +1,4 @@
-const VERSION = 'jwcore-v64';
+const VERSION = 'jwcore-v67';
 const BASE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];
 
 self.addEventListener('install', (e) => {
@@ -36,21 +36,29 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-/* Notificaciones push: el mensaje llega de Firebase con título, texto y la dirección que abre al tocarla */
+/* Notificaciones push: el mensaje llega de Firebase con título, texto y las direcciones que abre al tocarla.
+   url abre la pantalla exacta; hecha (solo en tareas) abre la app y la marca como hecha. */
 self.addEventListener('push', (e) => {
   let p = {};
   try { p = e.data ? e.data.json() : {}; } catch (err) {}
   const d = p.data || p, n = p.notification || {};
-  e.waitUntil(self.registration.showNotification(d.titulo || n.title || 'Nexus', Object.assign({
-    body: d.cuerpo || n.body || '', icon: 'icon-192.png', badge: 'badge-96.png', data: { url: d.url || '' }
-  }, d.tag ? { tag: d.tag, renotify: true } : {})));
+  const opciones = {
+    body: d.cuerpo || n.body || '', icon: 'icon-192.png', badge: 'badge-96.png', data: { url: d.url || '', hecha: d.hecha || '' }
+  };
+  if (d.tag) { opciones.tag = d.tag; opciones.renotify = true; }
+  if (d.hecha) opciones.actions = [{ action: 'abrir', title: 'Abrir tarea' }, { action: 'hecha', title: 'Marcar hecha' }];
+  e.waitUntil(self.registration.showNotification(d.titulo || n.title || 'Nexus', opciones));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => {
+  const datos = e.notification.data || {};
+  const destino = e.action === 'hecha' && datos.hecha ? datos.hecha : datos.url;
+  const url = new URL(destino || './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (l) => {
     const c = l.find((x) => x.url.startsWith(self.registration.scope));
-    return c ? c.focus() : clients.openWindow(url);
+    if (!c) return clients.openWindow(url);
+    const ventana = await c.focus().catch(() => c);
+    try { await (ventana || c).navigate(url); } catch (err) { /* un cliente sin control no se puede redirigir: queda enfocado */ }
   }));
 });
