@@ -22,7 +22,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Agregar pendiente",
+      "name": "Agregar tarea",
       "short_name": "Agregar",
       "description": "Abrir directo el formulario para agregar",
       "url": "./#nuevo",
