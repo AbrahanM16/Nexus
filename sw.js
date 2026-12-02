@@ -1,4 +1,4 @@
-const VERSION = 'nexus-v85';
+const VERSION = 'nexus-v89';
 const BASE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];
 
 self.addEventListener('install', (e) => {
@@ -43,7 +43,7 @@ self.addEventListener('push', (e) => {
   try { p = e.data ? e.data.json() : {}; } catch (err) {}
   const d = p.data || p, n = p.notification || {};
   const opciones = {
-    body: d.cuerpo || n.body || '', icon: 'icon-192.png', badge: 'badge-96.png', data: { url: d.url || '', hecha: d.hecha || '' }
+    body: d.cuerpo || n.body || '', icon: new URL('icon-192.png', self.registration.scope).href, badge: new URL('badge-96.png', self.registration.scope).href, data: { url: d.url || '', hecha: d.hecha || '' }
   };
   if (d.tag) { opciones.tag = d.tag; opciones.renotify = true; }
   if (d.hecha) opciones.actions = [{ action: 'abrir', title: 'Abrir tarea' }, { action: 'hecha', title: 'Marcar hecha' }];
