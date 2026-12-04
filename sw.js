@@ -1,4 +1,4 @@
-const VERSION = 'nexus-v120';
+const VERSION = 'nexus-v121';
 const BASE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];
 
 self.addEventListener('install', (e) => {
@@ -18,13 +18,26 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || req.url.includes('script.google') || req.url.includes('googleusercontent')) return;
   if (/tile\.openstreetmap\.org|arcgisonline\.com|nominatim\.openstreetmap\.org/.test(req.url)) return;
 
-  // La app: primero internet (para recibir correcciones al momento), y si no hay, la copia guardada.
+  // La app: primero internet (para recibir correcciones). Si no hay conexión, o tarda más de 3 s, se abre la copia guardada
+  // y la descarga sigue en segundo plano para dejar lista la versión nueva en la próxima apertura.
   if (req.mode === 'navigate' || new URL(req.url).origin === location.origin) {
-    e.respondWith(
-      fetch(req)
-        .then((r) => { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(req, copia)); return r; })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
-    );
+    const guardada = () => caches.match(req).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+    const red = fetch(req).then((r) => {
+      if (r && r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(req, copia)); }
+      return r;
+    });
+    e.waitUntil(red.catch(() => {}));
+    e.respondWith((async () => {
+      if (self.navigator.onLine === false) { const g = await guardada(); if (g) return g; }
+      const tarde = new Promise((res) => setTimeout(async () => res(await guardada()), 3000));
+      try {
+        const r = await Promise.race([red, tarde]);
+        if (r) return r;
+        return await red;
+      } catch (err) {
+        return (await guardada()) || Response.error();
+      }
+    })());
     return;
   }
 
