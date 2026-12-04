@@ -1,4 +1,4 @@
-const VERSION = 'nexus-v117';
+const VERSION = 'nexus-v118';
 const BASE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];
 
 self.addEventListener('install', (e) => {
